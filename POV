@@ -1,0 +1,104 @@
+// https://exercism.org/tracks/csharp/exercises/pov //
+
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+public class Tree : IEquatable<Tree>
+{
+    public Tree(object value, params Tree[] children)
+    {
+        Value = value;
+        Children = children;
+    }
+
+    public object Value { get; }
+    public Tree[] Children { get; }
+
+    // Children are compared without regard to their order
+    public bool Equals(Tree other)
+    {
+        if (other is null) return false;
+        if (!Equals(Value, other.Value)) return false;
+        if (Children.Length != other.Children.Length) return false;
+
+        var unmatched = new List<Tree>(other.Children);
+        foreach (var child in Children)
+        {
+            int index = unmatched.FindIndex(c => child.Equals(c));
+            if (index < 0) return false;
+            unmatched.RemoveAt(index);
+        }
+
+        return true;
+    }
+
+    public override bool Equals(object obj) => Equals(obj as Tree);
+
+    public override int GetHashCode()
+    {
+        int hash = Value?.GetHashCode() ?? 0;
+        foreach (var child in Children)
+            hash += child.GetHashCode(); // addition keeps it order-independent
+        return hash;
+    }
+}
+
+public static class Pov
+{
+    public static Tree FromPov(Tree tree, object from)
+    {
+        var path = FindPath(tree, from)
+            ?? throw new ArgumentException("Node not found in tree");
+
+        Tree up = null;
+
+        for (int i = 0; i < path.Count; i++)
+        {
+            var node = path[i];
+            var next = i + 1 < path.Count ? path[i + 1] : null;
+
+            // Keep every child except the one we are walking toward
+            var kids = node.Children
+                .Where(c => !ReferenceEquals(c, next))
+                .ToList();
+
+            // The previously processed ancestor becomes this node's child
+            if (up != null)
+                kids.Add(up);
+
+            up = new Tree(node.Value, kids.ToArray());
+        }
+
+        return up;
+    }
+
+    public static IEnumerable<object> PathTo(object from, object to, Tree tree)
+    {
+        var rerooted = FromPov(tree, from);
+
+        var path = FindPath(rerooted, to)
+            ?? throw new ArgumentException("Destination not found in tree");
+
+        return path.Select(n => n.Value).ToList();
+    }
+
+    // Returns the nodes from the root down to the target, or null if absent
+    private static List<Tree> FindPath(Tree node, object target)
+    {
+        if (Equals(node.Value, target))
+            return new List<Tree> { node };
+
+        foreach (var child in node.Children)
+        {
+            var sub = FindPath(child, target);
+            if (sub != null)
+            {
+                sub.Insert(0, node);
+                return sub;
+            }
+        }
+
+        return null;
+    }
+}
