@@ -1,0 +1,58 @@
+// https://exercism.org/tracks/csharp/exercises/food-chain //
+
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+public static class FoodChain
+{
+    private static readonly (string Animal, string Remark)[] Verses =
+    {
+        ("fly",    null),
+        ("spider", "It wriggled and jiggled and tickled inside her."),
+        ("bird",   "How absurd to swallow a bird!"),
+        ("cat",    "Imagine that, to swallow a cat!"),
+        ("dog",    "What a hog, to swallow a dog!"),
+        ("goat",   "Just opened her throat and swallowed a goat!"),
+        ("cow",    "I don't know how she swallowed a cow!"),
+        ("horse",  null)
+    };
+
+    public static string Recite(int verseNumber) => Recite(verseNumber, verseNumber);
+
+    public static string Recite(int startVerse, int endVerse) =>
+        string.Join("\n\n", Enumerable.Range(startVerse, endVerse - startVerse + 1).Select(Verse));
+
+    private static string Verse(int number)
+    {
+        int index = number - 1;
+        var lines = new List<string>
+        {
+            $"I know an old lady who swallowed a {Verses[index].Animal}."
+        };
+
+        // The horse verse ends the song immediately
+        if (index == Verses.Length - 1)
+        {
+            lines.Add("She's dead, of course!");
+            return string.Join("\n", lines);
+        }
+
+        if (Verses[index].Remark != null)
+            lines.Add(Verses[index].Remark);
+
+        // Cumulative part: each animal is swallowed to catch the previous one
+        for (int i = index; i > 0; i--)
+        {
+            string line = $"She swallowed the {Verses[i].Animal} to catch the {Verses[i - 1].Animal}";
+
+            if (Verses[i - 1].Animal == "spider")
+                line += " that wriggled and jiggled and tickled inside her";
+
+            lines.Add(line + ".");
+        }
+
+        lines.Add("I don't know why she swallowed the fly. Perhaps she'll die.");
+        return string.Join("\n", lines);
+    }
+}
