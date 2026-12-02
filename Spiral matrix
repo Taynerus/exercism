@@ -1,0 +1,40 @@
+// https://exercism.org/tracks/csharp/exercises/spiral-matrix // 
+
+public static class SpiralMatrix
+{
+    public static int[,] GetMatrix(int size)
+    {
+        var matrix = new int[size, size];
+
+        // Directions in clockwise order: right, down, left, up
+        int[] dRow = { 0, 1, 0, -1 };
+        int[] dCol = { 1, 0, -1, 0 };
+
+        int row = 0;
+        int col = 0;
+        int dir = 0;
+
+        for (int value = 1; value <= size * size; value++)
+        {
+            matrix[row, col] = value;
+
+            int nextRow = row + dRow[dir];
+            int nextCol = col + dCol[dir];
+
+            // Turn clockwise if the next cell is outside the grid or already filled
+            if (nextRow < 0 || nextRow >= size ||
+                nextCol < 0 || nextCol >= size ||
+                matrix[nextRow, nextCol] != 0)
+            {
+                dir = (dir + 1) % 4;
+                nextRow = row + dRow[dir];
+                nextCol = col + dCol[dir];
+            }
+
+            row = nextRow;
+            col = nextCol;
+        }
+
+        return matrix;
+    }
+}
