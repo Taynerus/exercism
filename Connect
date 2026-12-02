@@ -1,0 +1,108 @@
+// https://exercism.org/tracks/csharp/exercises/connect //
+
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+public enum ConnectWinner
+{
+    White,
+    Black,
+    None
+}
+
+public class Connect
+{
+    private readonly char[][] _board;
+    private readonly int _height;
+    private readonly int _width;
+
+    // Neighbors on the shifted (parallelogram) hex grid
+    private static readonly (int dr, int dc)[] Directions =
+    {
+        (0, -1), (0, 1),    // same row
+        (-1, 0), (-1, 1),   // row above
+        (1, -1), (1, 0)     // row below
+    };
+
+    public Connect(string[] input)
+    {
+        _board = input
+            .Select(line => line.Where(c => !char.IsWhiteSpace(c)).ToArray())
+            .Where(row => row.Length > 0)
+            .ToArray();
+
+        _height = _board.Length;
+        _width = _height == 0 ? 0 : _board[0].Length;
+    }
+
+    public Connect(string input)
+        : this(input.Split('\n', StringSplitOptions.RemoveEmptyEntries))
+    {
+    }
+
+    public ConnectWinner Result()
+    {
+        if (_height == 0 || _width == 0)
+            return ConnectWinner.None;
+
+        // X connects left to right
+        if (Connects('X', startsOnLeft: true))
+            return ConnectWinner.Black;
+
+        // O connects top to bottom
+        if (Connects('O', startsOnLeft: false))
+            return ConnectWinner.White;
+
+        return ConnectWinner.None;
+    }
+
+    private bool Connects(char player, bool startsOnLeft)
+    {
+        var visited = new HashSet<(int, int)>();
+        var stack = new Stack<(int r, int c)>();
+
+        // Seed with every stone of this player on the starting edge
+        if (startsOnLeft)
+        {
+            for (int r = 0; r < _height; r++)
+                if (_board[r][0] == player)
+                    Push(r, 0);
+        }
+        else
+        {
+            for (int c = 0; c < _width; c++)
+                if (_board[0][c] == player)
+                    Push(0, c);
+        }
+
+        while (stack.Count > 0)
+        {
+            var (r, c) = stack.Pop();
+
+            // Reached the opposite edge
+            if (startsOnLeft && c == _width - 1) return true;
+            if (!startsOnLeft && r == _height - 1) return true;
+
+            foreach (var (dr, dc) in Directions)
+            {
+                int nr = r + dr;
+                int nc = c + dc;
+
+                if (nr < 0 || nr >= _height || nc < 0 || nc >= _width)
+                    continue;
+
+                if (_board[nr][nc] == player && !visited.Contains((nr, nc)))
+                    Push(nr, nc);
+            }
+        }
+
+        return false;
+
+        void Push(int r, int c)
+        {
+            if (visited.Add((r, c)))
+                stack.Push((r, c));
+        }
+    }
+}
