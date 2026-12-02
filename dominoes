@@ -1,0 +1,45 @@
+// https://exercism.org/tracks/csharp/exercises/dominoes //
+
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+public static class Dominoes
+{
+    public static bool CanChain(IEnumerable<(int, int)> dominoes)
+    {
+        var stones = dominoes.ToList();
+
+        // An empty set forms a valid (empty) chain
+        if (stones.Count == 0) return true;
+
+        // Fix the first stone as the start of the chain
+        var (start, end) = stones[0];
+        var remaining = stones.Skip(1).ToList();
+
+        return Extend(start, end, remaining);
+    }
+
+    private static bool Extend(int start, int end, List<(int, int)> remaining)
+    {
+        // All stones used: the chain must close on itself
+        if (remaining.Count == 0) return start == end;
+
+        for (int i = 0; i < remaining.Count; i++)
+        {
+            var (a, b) = remaining[i];
+
+            // Stone must match the current open end (in either orientation)
+            if (a != end && b != end) continue;
+
+            int nextEnd = (a == end) ? b : a;
+
+            var rest = new List<(int, int)>(remaining);
+            rest.RemoveAt(i);
+
+            if (Extend(start, nextEnd, rest)) return true;
+        }
+
+        return false;
+    }
+}
