@@ -1,0 +1,119 @@
+// https://exercism.org/tracks/csharp/exercises/go-counting //
+
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+public enum Owner
+{
+    None,
+    Black,
+    White
+}
+
+public class GoCounting
+{
+    private readonly char[][] _board;
+    private readonly int _width;
+    private readonly int _height;
+
+    public GoCounting(string input)
+    {
+        _board = input
+            .Split('\n', StringSplitOptions.RemoveEmptyEntries)
+            .Select(line => line.TrimEnd('\r').ToCharArray())
+            .ToArray();
+
+        _height = _board.Length;
+        _width = _height == 0 ? 0 : _board[0].Length;
+    }
+
+    public Tuple<Owner, HashSet<(int, int)>> Territory((int x, int y) coordinate)
+    {
+        if (!InBounds(coordinate.x, coordinate.y))
+            throw new ArgumentException("Invalid coordinate");
+
+        // A stone is not part of any territory
+        if (_board[coordinate.y][coordinate.x] != ' ')
+            return Tuple.Create(Owner.None, new HashSet<(int, int)>());
+
+        return Explore(coordinate.x, coordinate.y);
+    }
+
+    public Dictionary<Owner, HashSet<(int, int)>> Territories()
+    {
+        var result = new Dictionary<Owner, HashSet<(int, int)>>
+        {
+            [Owner.Black] = new HashSet<(int, int)>(),
+            [Owner.White] = new HashSet<(int, int)>(),
+            [Owner.None] = new HashSet<(int, int)>()
+        };
+
+        var seen = new HashSet<(int, int)>();
+
+        for (int y = 0; y < _height; y++)
+        {
+            for (int x = 0; x < _width; x++)
+            {
+                if (_board[y][x] != ' ' || seen.Contains((x, y)))
+                    continue;
+
+                var (owner, area) = Explore(x, y);
+                seen.UnionWith(area);
+                result[owner].UnionWith(area);
+            }
+        }
+
+        return result;
+    }
+
+    // Flood fill over empty cells, noting which colors border the region
+    private Tuple<Owner, HashSet<(int, int)>> Explore(int startX, int startY)
+    {
+        var area = new HashSet<(int, int)>();
+        var borders = new HashSet<Owner>();
+        var stack = new Stack<(int x, int y)>();
+
+        stack.Push((startX, startY));
+        area.Add((startX, startY));
+
+        var directions = new[] { (0, -1), (0, 1), (-1, 0), (1, 0) };
+
+        while (stack.Count > 0)
+        {
+            var (x, y) = stack.Pop();
+
+            foreach (var (dx, dy) in directions)
+            {
+                int nx = x + dx;
+                int ny = y + dy;
+
+                if (!InBounds(nx, ny))
+                    continue;
+
+                char cell = _board[ny][nx];
+
+                if (cell == ' ')
+                {
+                    if (area.Add((nx, ny)))
+                        stack.Push((nx, ny));
+                }
+                else if (cell == 'B')
+                {
+                    borders.Add(Owner.Black);
+                }
+                else if (cell == 'W')
+                {
+                    borders.Add(Owner.White);
+                }
+            }
+        }
+
+        // Owned only if exactly one color touches the region
+        Owner owner = borders.Count == 1 ? borders.First() : Owner.None;
+        return Tuple.Create(owner, area);
+    }
+
+    private bool InBounds(int x, int y) =>
+        x >= 0 && x < _width && y >= 0 && y < _height;
+}
