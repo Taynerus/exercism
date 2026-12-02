@@ -1,0 +1,62 @@
+// https://exercism.org/tracks/csharp/exercises/variable-length-quantity // 
+
+using System;
+using System.Collections.Generic;
+
+public static class VariableLengthQuantity
+{
+    public static uint[] Encode(uint[] numbers)
+    {
+        var result = new List<uint>();
+
+        foreach (uint number in numbers)
+        {
+            var bytes = new Stack<uint>();
+            uint value = number;
+
+            bytes.Push(value & 0x7F);
+            value >>= 7;
+
+            while (value > 0)
+            {
+                bytes.Push((value & 0x7F) | 0x80);
+                value >>= 7;
+            }
+
+            result.AddRange(bytes);
+        }
+
+        return result.ToArray();
+    }
+
+    public static uint[] Decode(uint[] bytes)
+    {
+        var result = new List<uint>();
+        uint current = 0;
+        bool complete = true;
+
+        foreach (uint b in bytes)
+        {
+            if ((current >> 25) != 0)
+                throw new OverflowException();
+
+            current = (current << 7) | (b & 0x7F);
+
+            if ((b & 0x80) == 0)
+            {
+                result.Add(current);
+                current = 0;
+                complete = true;
+            }
+            else
+            {
+                complete = false;
+            }
+        }
+
+        if (!complete)
+            throw new InvalidOperationException();
+
+        return result.ToArray();
+    }
+}
